@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
-import { TypedRouter, injectParams, injectQuery } from 'ng-typed-routes';
+import { TypedRouter, injectParams, injectQuery } from '@angx/ng-typed-routes';
 import { routes } from './routes.gen';
 
 @Component({

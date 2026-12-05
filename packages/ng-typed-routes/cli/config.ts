@@ -174,7 +174,7 @@ Options:
   -p, --tsconfig <file>   tsconfig to use      (default: nearest tsconfig.app.json or tsconfig.json)
   -e, --export <name>     Exported routes variable (default: auto-detect)
       --name <name>       Name of the generated constant (default: routes)
-      --import-from <id>  Module to import route()/meta() from (default: ng-typed-routes)
+      --import-from <id>  Module to import route()/meta() from (default: @angx/ng-typed-routes)
       --stdout            Print the generated code instead of writing it
   -q, --quiet             Only print errors
   -h, --help              Show this help

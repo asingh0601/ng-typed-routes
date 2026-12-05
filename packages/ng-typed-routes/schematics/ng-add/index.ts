@@ -47,7 +47,7 @@ function noop(): Rule {
 
 function resolvePaths(tree: Tree, options: NgAddOptions): Resolved {
   const raw = tree.read('angular.json');
-  if (!raw) throw new SchematicsException('angular.json not found. Run `ng add ng-typed-routes` in an Angular workspace.');
+  if (!raw) throw new SchematicsException('angular.json not found. Run `ng add @angx/ng-typed-routes` in an Angular workspace.');
   const workspace = JSON.parse(stripJsonComments(raw.toString('utf8'))) as Workspace;
   const projects = workspace.projects ?? {};
   let projectName = options.project;

@@ -12,8 +12,8 @@
     "node": "^22.22.3 || ^24.15.0 || >=26.0.0"
   },
   "scripts": {
-    "build": "npm run build -w ng-typed-routes",
-    "test": "npm run test -w ng-typed-routes",
+    "build": "npm run build -w @angx/ng-typed-routes",
+    "test": "npm run test -w @angx/ng-typed-routes",
     "lint": "eslint .",
     "demo:generate": "npm run routes:generate -w demo-app",
     "demo:check": "npm run routes:check -w demo-app",

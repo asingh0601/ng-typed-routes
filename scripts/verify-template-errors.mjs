@@ -17,7 +17,7 @@ const passes = [
   {
     name: 'template bindings',
     source: `import { Component } from '@angular/core';
-import { TypedLinkDirective } from 'ng-typed-routes';
+import { TypedLinkDirective } from '@angx/ng-typed-routes';
 import { routes } from './routes.gen';
 
 @Component({
@@ -45,7 +45,7 @@ export class Broken {
   {
     name: 'TypeScript usage',
     source: `import { inject } from '@angular/core';
-import { TypedRouter, injectParams } from 'ng-typed-routes';
+import { TypedRouter, injectParams } from '@angx/ng-typed-routes';
 import { routes } from './routes.gen';
 
 export function broken() {

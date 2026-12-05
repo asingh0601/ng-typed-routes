@@ -1,4 +1,20 @@
-# ng-typed-routes
+# @angx/ng-typed-routes
+
+## 2.0.0
+
+### Major Changes
+
+- The package is now published as `@angx/ng-typed-routes`, under the `@angx` organization alongside the other `@angx/*` Angular packages. The unscoped `ng-typed-routes` is no longer on npm.
+  
+  What this means if you are upgrading:
+  
+  - Reinstall under the new name: `npm i @angx/ng-typed-routes` (or `ng add @angx/ng-typed-routes`).
+  - Re-run `ng-typed-routes generate`. The generator's default import specifier changed, so your `routes.gen.ts` now imports `route`/`meta` from `@angx/ng-typed-routes`. Until you regenerate, `ng-typed-routes check` reports the file as stale — that is the intended signal, not a bug. If you pin the specifier yourself with `--import-from`, nothing changes.
+  - Update the import in your own code wherever you pull in `TypedRouter`, `TypedLinkDirective`, `injectParams`, `injectQuery`, `injectData`, `defineRoutes` or `typedRoutes`.
+  
+  The CLI command is still `ng-typed-routes`, and the config file is still `ng-typed-routes.config.json`, so your npm scripts and any existing config keep working untouched.
+  
+  Also fixed: the published `types` field pointed at a path that did not exist inside the tarball (`./dist/types/...` rather than `./types/...`). TypeScript resolved the package through `exports` or `typings` instead, so most setups were unaffected, but a consumer on the legacy `node` module resolution would have found no types at all.
 
 ## 1.1.0
 

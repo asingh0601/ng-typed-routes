@@ -6,7 +6,7 @@ export interface EmitOptions {
   sourceLabel: string;
   /** Name of the exported constant. Default `routes`. */
   constName?: string;
-  /** Module to import `route`/`meta` from. Default `ng-typed-routes`. */
+  /** Module to import `route`/`meta` from. Default `@angx/ng-typed-routes`. */
   importFrom?: string;
 }
 
@@ -15,7 +15,7 @@ const INDENT = '  ';
 /** Prints the named tree as a deterministic, formatted TypeScript module. */
 export function emitTree(root: TreeNode, options: EmitOptions): string {
   const constName = options.constName ?? 'routes';
-  const importFrom = options.importFrom ?? 'ng-typed-routes';
+  const importFrom = options.importFrom ?? '@angx/ng-typed-routes';
   const usesMeta = hasMeta(root);
   const body = emitChildren(root, 1);
   const lines: string[] = [

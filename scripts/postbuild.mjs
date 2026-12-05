@@ -15,6 +15,11 @@ const dist = join(pkgRoot, 'dist');
 const pkgPath = join(dist, 'package.json');
 const pkg = JSON.parse(readFileSync(pkgPath, 'utf8'));
 
+// ng-packagr rewrites `module`, `typings` and `exports` for the dist layout but
+// leaves `types` as the source value (./dist/...), a path that does not exist in
+// the tarball. Keep it in step with `typings`, whatever the package is called.
+if (pkg.typings) pkg.types = pkg.typings.startsWith('./') ? pkg.typings : './' + pkg.typings;
+
 pkg.bin = { 'ng-typed-routes': './cli/bin.js' };
 pkg.schematics = './schematics/collection.json';
 pkg['ng-add'] = { save: 'dependencies' };

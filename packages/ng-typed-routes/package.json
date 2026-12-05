@@ -1,6 +1,6 @@
 {
-  "name": "ng-typed-routes",
-  "version": "1.1.0",
+  "name": "@angx/ng-typed-routes",
+  "version": "2.0.0",
   "description": "Type-safe routing for Angular. Generated from your existing app.routes.ts: typed links, typed params, typed navigation. A typo in a link is a compile error, not a 404.",
   "license": "MIT",
   "author": {
@@ -67,15 +67,15 @@
     "tslib": "^2.3.0"
   },
   "sideEffects": false,
-  "types": "./dist/types/ng-typed-routes.d.ts",
-  "module": "./dist/fesm2022/ng-typed-routes.mjs",
+  "types": "./dist/types/angx-ng-typed-routes.d.ts",
+  "module": "./dist/fesm2022/angx-ng-typed-routes.mjs",
   "exports": {
     "./package.json": {
       "default": "./package.json"
     },
     ".": {
-      "types": "./dist/types/ng-typed-routes.d.ts",
-      "default": "./dist/fesm2022/ng-typed-routes.mjs"
+      "types": "./dist/types/angx-ng-typed-routes.d.ts",
+      "default": "./dist/fesm2022/angx-ng-typed-routes.mjs"
     }
   }
 }

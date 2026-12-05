@@ -1,8 +1,8 @@
-# ng-typed-routes
+# @angx/ng-typed-routes
 
 Type-safe routing for Angular, generated from the `app.routes.ts` you already have. A typo in a link, a missing `:id`, a query param with the wrong value: all compile errors, not runtime 404s.
 
-**[Live demo](https://asingh0601.github.io/ng-typed-routes/)** · [npm](https://www.npmjs.com/package/ng-typed-routes) · [Docs](https://coderabhi.in/ng-typed-routes.html)
+**[Live demo](https://asingh0601.github.io/ng-typed-routes/)** · [npm](https://www.npmjs.com/package/@angx/ng-typed-routes) · [Docs](https://coderabhi.in/ng-typed-routes.html)
 
 ```html
 <!-- Angular today: a string, checked by nobody -->
@@ -32,7 +32,7 @@ Angular 22, TypeScript 6.0, Node 22.22+ or 24.15+ (Angular 22's own requirements
 ## Install
 
 ```bash
-ng add ng-typed-routes
+ng add @angx/ng-typed-routes
 ```
 
 This installs the package, adds three npm scripts (`routes:generate`, `routes:watch`, `routes:check`), adds `routes.gen.ts` to `.prettierignore` when you have one, and runs the first generation. Commit `src/app/routes.gen.ts`.
@@ -40,9 +40,15 @@ This installs the package, adds three npm scripts (`routes:generate`, `routes:wa
 Without the schematic:
 
 ```bash
-npm i ng-typed-routes
+npm i @angx/ng-typed-routes
 npx ng-typed-routes generate
 ```
+
+> Published as `@angx/ng-typed-routes` from 2.0.0. Earlier versions were the unscoped
+> `ng-typed-routes`, which is no longer on npm. The CLI command is still
+> `ng-typed-routes`, and the config file is still `ng-typed-routes.config.json`; only the
+> package name and the import specifier changed. If you are upgrading, reinstall under the
+> new name and re-run `ng-typed-routes generate` so `routes.gen.ts` imports from it.
 
 ## Usage
 
@@ -75,7 +81,7 @@ export const USERS_ROUTES: Routes = [
 `ng-typed-routes generate` writes `src/app/routes.gen.ts`:
 
 ```ts
-import { route, meta } from 'ng-typed-routes';
+import { route, meta } from '@angx/ng-typed-routes';
 
 export const routes = {
   index: route('/'),
@@ -101,7 +107,7 @@ routes.users.detail.orders.path({});        // compile error: 'id' is missing
 ### Links
 
 ```ts
-import { TypedLinkDirective } from 'ng-typed-routes';
+import { TypedLinkDirective } from '@angx/ng-typed-routes';
 import { routes } from './routes.gen';
 
 @Component({
@@ -122,7 +128,7 @@ export class Nav {
 ### Navigation
 
 ```ts
-import { TypedRouter } from 'ng-typed-routes';
+import { TypedRouter } from '@angx/ng-typed-routes';
 
 export class UserOrders {
   private readonly router = inject(TypedRouter);
@@ -138,7 +144,7 @@ export class UserOrders {
 ### Params, query and data as signals
 
 ```ts
-import { injectParams, injectQuery, injectData } from 'ng-typed-routes';
+import { injectParams, injectQuery, injectData } from '@angx/ng-typed-routes';
 
 export class UserOrders {
   readonly id = injectParams(routes.users.detail.orders).id;        // Signal<string>
@@ -203,7 +209,7 @@ ng-typed-routes check [options]        Exit 1 if routes.gen.ts is missing or sta
 | `-p, --tsconfig <file>`    | nearest `tsconfig.app.json` or `tsconfig.json` |
 | `-e, --export <name>`      | auto-detected (`Routes`-typed export)        |
 | `--name <name>`            | `routes` (name of the generated constant)    |
-| `--import-from <module>`   | `ng-typed-routes`                            |
+| `--import-from <module>`   | `@angx/ng-typed-routes`                      |
 | `--stdout`                 | print instead of writing                     |
 | `-q, --quiet`              | errors only                                  |
 
@@ -226,7 +232,7 @@ Run `routes:generate` before `ng build` instead if you prefer not to commit the 
 For small apps without `loadChildren`, skip the CLI and infer the tree from the routes array itself:
 
 ```ts
-import { defineRoutes, typedRoutes } from 'ng-typed-routes';
+import { defineRoutes, typedRoutes } from '@angx/ng-typed-routes';
 
 export const appRoutes = defineRoutes([
   { path: '', component: Home },

@@ -1,5 +1,5 @@
 import { Routes } from '@angular/router';
-import type { TypedRoute } from 'ng-typed-routes';
+import type { TypedRoute } from '@angx/ng-typed-routes';
 import { Home } from './home';
 import { SHARED_ROUTES } from './shared.routes';
 

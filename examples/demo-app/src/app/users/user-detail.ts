@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { RouterLinkActive, RouterOutlet } from '@angular/router';
-import { TypedLinkDirective, injectParams } from 'ng-typed-routes';
+import { TypedLinkDirective, injectParams } from '@angx/ng-typed-routes';
 import { routes } from '../routes.gen';
 
 @Component({

@@ -16,7 +16,7 @@ export interface GenerateOptions {
   exportName?: string;
   /** Name of the generated constant. Default `routes`. */
   constName?: string;
-  /** Import specifier for the runtime. Default `ng-typed-routes`. */
+  /** Import specifier for the runtime. Default `@angx/ng-typed-routes`. */
   importFrom?: string;
 }
 

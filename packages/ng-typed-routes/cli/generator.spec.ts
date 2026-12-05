@@ -36,7 +36,7 @@ async function evaluate(code: string): Promise<Record<string, any>> {
   const exports: Record<string, any> = {};
   const fn = new Function('require', 'exports', js);
   fn((id: string) => {
-    if (id !== 'ng-typed-routes' && id !== '@acme/routing') throw new Error(`unexpected import ${id}`);
+    if (id !== '@angx/ng-typed-routes' && id !== '@acme/routing') throw new Error(`unexpected import ${id}`);
     return runtime;
   }, exports);
   return exports['routes'] ?? exports['links'];
@@ -117,7 +117,7 @@ describe('generate (basic fixture)', () => {
     expect(result.code).toContain("query: { q?: string; sort?: 'asc' | 'desc'; tags?: string[]; page?: number; exact?: boolean; ids?: number[] }");
     expect(result.code).toContain('data: { title: string }');
     expect(result.code).toContain("query: { tab?: 'open' | 'closed' }");
-    expect(result.code).toMatch(/^import \{ route, meta \} from 'ng-typed-routes';$/m);
+    expect(result.code).toMatch(/^import \{ route, meta \} from '@angx\/ng-typed-routes';$/m);
   });
 
   it('emits a runtime codec for non-string query params', async () => {

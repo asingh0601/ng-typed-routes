@@ -1,5 +1,5 @@
 import { Routes } from '@angular/router';
-import type { TypedRoute } from 'ng-typed-routes';
+import type { TypedRoute } from '@angx/ng-typed-routes';
 import { UserDetail } from './user-detail';
 import { UserList } from './user-list';
 import { UserOrders } from './user-orders';

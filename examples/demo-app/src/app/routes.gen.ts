@@ -4,7 +4,7 @@
  * Do not edit by hand. Run `ng-typed-routes generate` to update it,
  * or `ng-typed-routes check` in CI to make sure it is current.
  */
-import { route, meta } from 'ng-typed-routes';
+import { route, meta } from '@angx/ng-typed-routes';
 
 export const routes = {
   index: route('/'),

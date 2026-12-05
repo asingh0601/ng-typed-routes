@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, signal } from '@angular/core';
-import { TypedLinkDirective } from 'ng-typed-routes';
+import { TypedLinkDirective } from '@angx/ng-typed-routes';
 import { routes } from '../routes.gen';
 
 @Component({
