@@ -18,6 +18,15 @@ function fixture(name: string, routes = 'src/app.routes.ts'): GenerateOptions {
   };
 }
 
+/** Syntax errors in the generated module. A generator that emits code that does not parse breaks every route. */
+function syntaxErrors(code: string): string[] {
+  const out = ts.transpileModule(code, {
+    reportDiagnostics: true,
+    compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 },
+  });
+  return (out.diagnostics ?? []).map((d) => ts.flattenDiagnosticMessageText(d.messageText, ' '));
+}
+
 /** Evaluates generated code against the real runtime to assert the produced tree. */
 async function evaluate(code: string): Promise<Record<string, any>> {
   const runtime = await import('../src/lib/types');
@@ -123,11 +132,75 @@ describe('generate (basic fixture)', () => {
     expect(again.code).toBe(result.code);
   });
 
+  it('emits a module that parses', () => {
+    expect(syntaxErrors(result.code)).toEqual([]);
+  });
+
   it('reports every contributing file', () => {
     const names = result.files.map((f) => path.basename(f)).sort();
     expect(names).toEqual(
       expect.arrayContaining(['app.routes.ts', 'users.routes.ts', 'admin.routes.ts', 'shop.routes.ts', 'cart.routes.ts', 'shared.routes.ts']),
     );
+  });
+});
+
+describe('generate (edge fixture)', () => {
+  const result = generate(fixture('edge'));
+
+  it('emits a module that parses', () => {
+    // A query param name is any string. Emitting `{ per-page: 'number' }` bare
+    // is a syntax error, which breaks every route in the generated file.
+    expect(syntaxErrors(result.code)).toEqual([]);
+  });
+
+  it('quotes codec keys that are not identifiers', () => {
+    expect(result.code).toContain("({ 'per-page': 'number', 'x y': 'boolean', ok: 'number' })");
+  });
+
+  it('prints types declared in a .d.ts by name instead of expanding them', () => {
+    expect(result.code).toContain('data: { at: Date; tags: Set<string> }');
+    // Expanding Date emitted its methods plus `DateTimeFormatOptions`, which nothing imports there.
+    expect(result.code).not.toContain('toISOString');
+    expect(result.code).not.toContain('DateTimeFormatOptions');
+  });
+
+  it('still inlines anonymous object types', () => {
+    expect(result.code).toContain('data: { title: string; n: number }');
+  });
+
+  it("emits 'unknown' and warns for a type the generated file cannot reference", () => {
+    expect(result.code).toContain('data: { thing: unknown }');
+    expect(result.warnings.some((w) => /type 'Thing' cannot be referenced/.test(w))).toBe(true);
+  });
+
+  it('does the same for a type from an installed package', () => {
+    expect(result.code).toContain('data: { stream: unknown }');
+    expect(result.warnings.some((w) => /type 'Observable<number>' cannot be referenced/.test(w))).toBe(true);
+  });
+
+  it('never emits a machine-specific absolute path', () => {
+    // `UseFullyQualifiedType` prints a local type as import("<abs path>").X,
+    // which would differ per machine and make `check` fail in CI.
+    expect(result.code).not.toContain('import(');
+  });
+
+  it("warns about a route with neither 'path' nor 'matcher'", () => {
+    expect(result.warnings.some((w) => /Route has no 'path'/.test(w))).toBe(true);
+  });
+
+  it('skips a wildcard route and its children, and keeps everything else', async () => {
+    const routes = await evaluate(result.code);
+    expect(routes['unreachable']).toBeUndefined();
+    expect(result.warnings.some((w) => /children of a '\*\*' route/.test(w))).toBe(true);
+    expect(routes['lazy'].pattern).toBe('/lazy');
+    expect(routes['deep'].a.b.$c.pattern).toBe('/deep/a/b/:c');
+  });
+
+  it('keys a param whose name is not an identifier, keeping the URL name', async () => {
+    const routes = await evaluate(result.code);
+    expect(routes['u'].$user_id.pattern).toBe('/u/:user-id');
+    expect(routes['u'].$user_id.paramNames).toEqual(['user-id']);
+    expect(routes['u'].$user_id.path({ 'user-id': 7 })).toBe('/u/7');
   });
 });
 

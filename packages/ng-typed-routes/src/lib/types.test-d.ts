@@ -128,6 +128,58 @@ describe('zero-codegen mode', () => {
   });
 });
 
+/**
+ * The same keys are asserted at runtime in types.spec.ts. If these two drift,
+ * the compiler accepts `routes.foo` for a property that is `undefined` at
+ * runtime -- the exact failure this package exists to prevent.
+ */
+describe('zero-codegen keys match the runtime for awkward segments', () => {
+  const appRoutes = defineRoutes([
+    { path: 'pattern', children: [] },
+    { path: 'path', children: [] },
+    { path: 'user_settings', children: [] },
+    { path: 'a.b', children: [] },
+    { path: 'kebab-case', children: [] },
+    { path: 'trailing-', children: [] },
+    { path: 'c+d', children: [] },
+    { path: '42', children: [] },
+    { path: '/leading', children: [] },
+    { path: 'slash/', children: [] },
+  ]);
+  const r = typedRoutes(appRoutes);
+
+  it('renames keys that would shadow a route member', () => {
+    expectTypeOf(r.pattern_.pattern).toEqualTypeOf<'/pattern'>();
+    expectTypeOf(r.path_.pattern).toEqualTypeOf<'/path'>();
+    // @ts-expect-error `pattern` is the route's own property, not a child route
+    void r.pattern.pattern;
+  });
+
+  it('camelCases underscores and dots, not just dashes', () => {
+    expectTypeOf(r.userSettings.pattern).toEqualTypeOf<'/user_settings'>();
+    expectTypeOf(r.aB.pattern).toEqualTypeOf<'/a.b'>();
+    expectTypeOf(r.kebabCase.pattern).toEqualTypeOf<'/kebab-case'>();
+    // @ts-expect-error the runtime key is `userSettings`
+    void r.user_settings;
+  });
+
+  it('sanitizes characters that cannot appear in an identifier', () => {
+    expectTypeOf(r.trailing_.pattern).toEqualTypeOf<'/trailing-'>();
+    expectTypeOf(r.c_d.pattern).toEqualTypeOf<'/c+d'>();
+    expectTypeOf(r._42.pattern).toEqualTypeOf<'/42'>();
+  });
+
+  it('drops empty segments from leading and trailing slashes', () => {
+    expectTypeOf(r.leading.pattern).toEqualTypeOf<'/leading'>();
+    expectTypeOf(r.slash.pattern).toEqualTypeOf<'/slash'>();
+  });
+
+  it('keys params by their sanitized name while the pattern keeps the URL name', () => {
+    const p = typedRoutes(defineRoutes([{ path: 'u/:user-id', children: [] }]));
+    expectTypeOf(p.u.$user_id.pattern).toEqualTypeOf<'/u/:user-id'>();
+  });
+});
+
 describe('TypedRoute', () => {
   it('is just a Route with phantom metadata', () => {
     const r = { path: 'x' } satisfies TypedRoute<{ query: { a?: string } }>;

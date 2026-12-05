@@ -1,5 +1,5 @@
 import type { TreeNode } from './tree.js';
-import { quote } from './analyzer.js';
+import { propertyKey, quote } from './analyzer.js';
 
 export interface EmitOptions {
   /** Path of the source routes file, shown in the header (relative, forward slashes). */
@@ -68,7 +68,7 @@ function metaArg(node: TreeNode): string | undefined {
   if (node.dataType) parts.push(`data: ${node.dataType}`);
   const codec = node.queryCodec
     ? `{ ${Object.entries(node.queryCodec)
-        .map(([k, v]) => `${k}: ${quote(v)}`)
+        .map(([k, v]) => `${propertyKey(k)}: ${quote(v)}`)
         .join(', ')} }`
     : '';
   return `meta<{ ${parts.join('; ')} }>(${codec})`;

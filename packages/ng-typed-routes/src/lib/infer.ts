@@ -39,10 +39,75 @@ type UnionToIntersection<U> = (U extends unknown ? (x: U) => void : never) exten
   ? I
   : never;
 
-type Camel<S extends string> = S extends `${infer A}-${infer B}` ? `${A}${Capitalize<Camel<B>>}` : S;
-type SegKey<S extends string> = S extends `:${infer N}` ? `$${N}` : Camel<S>;
+/*
+ * Type-level mirror of naming.ts.
+ *
+ * `TypedTree` (the type) and `typedRoutes()` (the runtime) must agree on every
+ * key. Where they disagree the compiler accepts `routes.foo` for a property
+ * that is `undefined` at runtime -- precisely the failure this package exists
+ * to prevent -- so these types track `camelCase`, `sanitizeIdentifier` and
+ * `avoidReserved` character for character.
+ */
+type Digit = '0' | '1' | '2' | '3' | '4' | '5' | '6' | '7' | '8' | '9';
+type Lower =
+  | 'a' | 'b' | 'c' | 'd' | 'e' | 'f' | 'g' | 'h' | 'i' | 'j' | 'k' | 'l' | 'm'
+  | 'n' | 'o' | 'p' | 'q' | 'r' | 's' | 't' | 'u' | 'v' | 'w' | 'x' | 'y' | 'z';
+type Alnum = Lower | Uppercase<Lower> | Digit;
+type IdentChar = Alnum | '_' | '$';
+type Sep = '-' | '_' | '.' | ' ' | '\t' | '\n' | '\r';
+
+/** Mirrors `sanitizeIdentifier`'s character replacement. */
+type SanitizeChars<S extends string> = S extends `${infer H}${infer T}`
+  ? `${H extends IdentChar ? H : '_'}${SanitizeChars<T>}`
+  : '';
+
+/** Mirrors `sanitizeIdentifier`: replace, then guard against empty and leading digits. */
+type SanitizeIdentifier<S extends string> = SanitizeChars<S> extends ''
+  ? '_'
+  : SanitizeChars<S> extends `${Digit}${string}`
+    ? `_${SanitizeChars<S>}`
+    : SanitizeChars<S>;
+
+type StripSeps<S extends string> = S extends `${Sep}${infer R}` ? StripSeps<R> : S;
+
+/**
+ * Mirrors `camelCase`: a run of separators is dropped and the character after
+ * it uppercased, but only when that character is alphanumeric -- otherwise the
+ * separators stay and `SanitizeChars` turns them into underscores, exactly as
+ * the runtime regex leaves them.
+ */
+type Camel<S extends string> = S extends `${infer H}${infer T}`
+  ? H extends Sep
+    ? StripSeps<T> extends `${infer N}${infer R}`
+      ? N extends Alnum
+        ? `${Uppercase<N>}${Camel<R>}`
+        : `${H}${Camel<T>}`
+      : `${H}${Camel<T>}`
+    : `${H}${Camel<T>}`
+  : '';
+
+/** Mirrors `paramNameOf`'s trailing `)` strip. */
+type StripTrailingParen<S extends string> = S extends `${infer A})` ? A : S;
+
+/** Mirrors `segmentToKey`. */
+type SegKey<S extends string> = S extends `:${infer N}`
+  ? `$${SanitizeIdentifier<StripTrailingParen<N>>}`
+  : SanitizeIdentifier<Camel<S>>;
+
+/** Mirrors `RESERVED_KEYS` / `avoidReserved`. */
+type Reserved = 'pattern' | 'paramNames' | 'outlet' | 'path' | 'queryCodec' | 'ɵquery' | 'ɵdata';
+type Key<S extends string> = SegKey<S> extends Reserved ? `${SegKey<S>}_` : SegKey<S>;
+
 type Join<Prefix extends string, Seg extends string> = Prefix extends '/' ? `/${Seg}` : `${Prefix}/${Seg}`;
-type Split<P extends string> = P extends `${infer A}/${infer B}` ? [A, ...Split<B>] : [P];
+
+/** Mirrors `splitSegments`: empty segments are dropped, so `'/a'` and `'a/'` are just `['a']`. */
+type Split<P extends string> = P extends `${infer A}/${infer B}`
+  ? A extends ''
+    ? Split<B>
+    : [A, ...Split<B>]
+  : P extends ''
+    ? []
+    : [P];
 
 type ChildrenOf<R> = R extends { readonly children: infer C extends readonly unknown[] }
   ? C extends readonly []
@@ -56,10 +121,10 @@ type Nest<Segs extends readonly string[], Prefix extends string, R> = Segs exten
 ]
   ? Rest extends []
     ? {
-        [K in SegKey<Head>]: RouteDef<Join<Prefix, Head>> &
+        [K in Key<Head>]: RouteDef<Join<Prefix, Head>> &
           ([ChildrenOf<R>] extends [never] ? {} : TypedTree<ChildrenOf<R>, Join<Prefix, Head>>);
       }
-    : { [K in SegKey<Head>]: Nest<Rest, Join<Prefix, Head>, R> }
+    : { [K in Key<Head>]: Nest<Rest, Join<Prefix, Head>, R> }
   : {};
 
 type RouteEntry<R, Prefix extends string> = R extends { readonly outlet: string }

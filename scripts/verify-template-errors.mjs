@@ -72,7 +72,7 @@ let failed = false;
 for (const pass of passes) {
   const file = join(demo, 'src', 'app', '__broken__.ts');
   const tsconfig = join(demo, 'tsconfig.verify.json');
-  let output = '';
+  let output;
   try {
     writeFileSync(file, pass.source);
     writeFileSync(

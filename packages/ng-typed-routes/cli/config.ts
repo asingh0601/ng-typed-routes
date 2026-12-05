@@ -86,7 +86,7 @@ export function readFileConfig(cwd: string): FileConfig {
   try {
     return JSON.parse(fs.readFileSync(file, 'utf8')) as FileConfig;
   } catch (e) {
-    throw new Error(`Could not parse ${CONFIG_FILE}: ${(e as Error).message}`);
+    throw new Error(`Could not parse ${CONFIG_FILE}: ${(e as Error).message}`, { cause: e });
   }
 }
 

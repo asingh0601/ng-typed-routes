@@ -207,6 +207,10 @@ class Context {
       this.warn(obj, 'Routes with a custom matcher are not supported; skipped.');
       return undefined;
     } else {
+      this.warn(
+        obj,
+        "Route has no 'path'; treating it as an empty path. Angular rejects a route with neither 'path' nor 'matcher'.",
+      );
       path = '';
     }
 
@@ -420,10 +424,76 @@ class Context {
     return type;
   }
 
-  /** Prints a type as source text that is valid in the generated file (inline, no imports). */
+  /**
+   * True for a *named* type that comes from the TypeScript lib or an installed
+   * package (`Date`, `Set<T>`, `Observable<T>`). Such a type must be printed by
+   * name: expanding it emits its members instead of the type. An anonymous type
+   * (`{ a: string }`, `() => void`) and a type declared in the user's own code
+   * are both shapes worth inlining, so they are not "external".
+   */
+  private isDeclaredExternally(type: ts.Type): boolean {
+    const symbol = type.aliasSymbol ?? type.symbol;
+    const declarations = symbol?.declarations;
+    if (!symbol || !declarations || declarations.length === 0) return false;
+    if (isAnonymousSymbol(symbol)) return false;
+    return declarations.every((d) => {
+      const sf = d.getSourceFile();
+      // TypeScript normalizes fileName to forward slashes on every platform.
+      return this.program.isSourceFileDefaultLibrary(sf) || sf.fileName.includes('/node_modules/');
+    });
+  }
+
+  /**
+   * Prints a type by name.
+   *
+   * The generated file imports nothing but `route`/`meta`, so the only names
+   * that resolve there are globals from the TypeScript lib. A named type from
+   * the user's own code or from a package cannot be referenced at all: printing
+   * it would break the whole generated file (and `UseFullyQualifiedType` would
+   * bake an absolute path into it, which differs per machine and so would make
+   * `check` fail in CI). Such a type becomes `unknown` and a warning that names
+   * it, which costs one `data` field instead of every typed route in the app.
+   */
+  private printTypeName(type: ts.Type, at: ts.Node): string {
+    const plain = this.checker.typeToString(
+      type,
+      undefined,
+      ts.TypeFormatFlags.NoTruncation | ts.TypeFormatFlags.InTypeAlias,
+    );
+    const symbol = type.aliasSymbol ?? type.symbol;
+    const declarations = symbol?.declarations;
+    const resolvable =
+      !symbol ||
+      isAnonymousSymbol(symbol) ||
+      !declarations ||
+      declarations.length === 0 ||
+      declarations.every((d) => this.program.isSourceFileDefaultLibrary(d.getSourceFile()));
+    if (resolvable) {
+      return this.checker.typeToString(
+        type,
+        undefined,
+        ts.TypeFormatFlags.NoTruncation | ts.TypeFormatFlags.InTypeAlias | ts.TypeFormatFlags.UseFullyQualifiedType,
+      );
+    }
+    this.warn(
+      at,
+      `type '${plain}' cannot be referenced from the generated file (nothing imports it there), ` +
+        `so it was emitted as 'unknown'. Use an inline object type or a union of literals instead.`,
+    );
+    return 'unknown';
+  }
+
+  /**
+   * Prints a type as source text that is valid in the generated file (inline, no imports).
+   *
+   * The generated file imports nothing but `route`/`meta`, so only two kinds of
+   * type text survive there: structure (literals, unions, arrays, object
+   * literals) and names that are global. A name declared in the user's own code
+   * or in a package is neither, so `printTypeName` turns it into `unknown` and
+   * warns, instead of emitting a name that does not resolve.
+   */
   serializeType(type: ts.Type, at: ts.Node, depth: number): string {
-    const fallback = () =>
-      this.checker.typeToString(type, undefined, ts.TypeFormatFlags.NoTruncation | ts.TypeFormatFlags.InTypeAlias);
+    const fallback = () => this.printTypeName(type, at);
     if (depth > 8) return fallback();
     if (type.isStringLiteral()) return quote(type.value);
     if (type.isNumberLiteral()) return String(type.value);
@@ -444,9 +514,22 @@ class Context {
       const readonly = this.checker.typeToString(type).startsWith('readonly ') ? 'readonly ' : '';
       return `${readonly}${needsParens ? `(${inner})` : inner}[]`;
     }
-    if (this.checker.isTupleType(type)) return fallback();
+    if (this.checker.isTupleType(type)) {
+      const target = (type as ts.TupleTypeReference).target;
+      const elements = this.checker.getTypeArguments(type as ts.TypeReference);
+      // Optional, rest and labelled elements are rare; print those by name.
+      if (!target.hasRestElement && target.minLength === elements.length) {
+        const inner = elements.map((t) => this.serializeType(t, at, depth + 1)).join(', ');
+        return `${target.readonly ? 'readonly ' : ''}[${inner}]`;
+      }
+      return fallback();
+    }
     if (type.flags & ts.TypeFlags.Object) {
       const obj = type as ts.ObjectType;
+      // `Date`, `Observable<T>`, and anything else declared in a .d.ts is a named
+      // type, not a shape to inline: expanding it emits its members (and the
+      // helper types they mention, which are not in scope) instead of the type.
+      if (this.isDeclaredExternally(type)) return this.printTypeName(type, at);
       if (type.getCallSignatures().length > 0 || type.getConstructSignatures().length > 0) return fallback();
       if (obj.objectFlags & ts.ObjectFlags.Class) return fallback();
       const props = type.getProperties();
@@ -553,7 +636,12 @@ function isReadonlySymbol(symbol: ts.Symbol): boolean {
   return ts.getModifiers(decl)?.some((m) => m.kind === ts.SyntaxKind.ReadonlyKeyword) ?? false;
 }
 
-function propertyKey(name: string): string {
+/** True for TypeScript's internal symbol names (`__type`, `__object`, …): an unnamed shape. */
+function isAnonymousSymbol(symbol: ts.Symbol): boolean {
+  return symbol.name.startsWith('__');
+}
+
+export function propertyKey(name: string): string {
   return /^[A-Za-z_$][A-Za-z0-9_$]*$/.test(name) ? name : quote(name);
 }
 

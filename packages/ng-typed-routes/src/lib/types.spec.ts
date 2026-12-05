@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { DefaultUrlSerializer } from '@angular/router';
 import { buildPath, decodeQueryValue, extractOutlet, extractParamNames, meta, route } from './types';
 import { defineRoutes, typedRoutes } from './infer';
 
@@ -29,6 +30,25 @@ describe('route()', () => {
     expect(extractParamNames(r.pattern)).toEqual(['id', 'room']);
     expect(r.path({ id: '1', room: 'x y' })).toBe('/users/1/(aux:chat/x%20y)');
     expect(route('/(aux:chat)').path()).toBe('/(aux:chat)');
+  });
+
+  it('encodes parens in param values, which delimit outlet groups in Angular URLs', () => {
+    const r = route('/users/:id');
+    expect(r.path({ id: 'a(b' })).toBe('/users/a%28b');
+    expect(r.path({ id: 'a)b' })).toBe('/users/a%29b');
+    expect(route('/(aux:chat/:room)').path({ room: 'a(b)c' })).toBe('/(aux:chat/a%28b%29c)');
+  });
+
+  it('builds paths Angular can parse back to the same value', () => {
+    // Unencoded, '/users/a(b' makes parseUrl throw and '/users/a)b' silently
+    // parses as '/users/a', so navigate() went somewhere else entirely.
+    const serializer = new DefaultUrlSerializer();
+    const r = route('/users/:id');
+    for (const value of ['a(b', 'a)b', 'a;b', 'a/b', 'a b', 'a?b', 'a#b', '(', ')']) {
+      const url = r.path({ id: value });
+      const tree = serializer.parse(url);
+      expect(tree.root.children['primary'].segments.map((seg) => seg.path)).toEqual(['users', value]);
+    }
   });
 
   it('meta() carries only the codec at runtime', () => {
@@ -74,5 +94,56 @@ describe('typedRoutes() (zero-codegen mode)', () => {
   it('skips wildcards, redirects and named outlets', () => {
     const keys = Object.keys(routes);
     expect(keys).toEqual(['index', 'aboutUs', 'users', 'admin']);
+  });
+});
+
+/**
+ * The keys below are also asserted at the type level in types.test-d.ts. They
+ * have to match: where `TypedTree` and `typedRoutes()` disagree, the compiler
+ * accepts `routes.foo` for a property that is `undefined` at runtime.
+ */
+describe('typedRoutes() keys for awkward segments', () => {
+  const appRoutes = defineRoutes([
+    { path: 'pattern', children: [] },
+    { path: 'path', children: [] },
+    { path: 'user_settings', children: [] },
+    { path: 'a.b', children: [] },
+    { path: 'kebab-case', children: [] },
+    { path: 'trailing-', children: [] },
+    { path: 'c+d', children: [] },
+    { path: '42', children: [] },
+    { path: '/leading', children: [] },
+    { path: 'slash/', children: [] },
+  ]);
+  const routes = typedRoutes(appRoutes);
+
+  it('renames reserved keys, camelCases every separator and sanitizes the rest', () => {
+    expect(Object.keys(routes)).toEqual([
+      'pattern_',
+      'path_',
+      'userSettings',
+      'aB',
+      'kebabCase',
+      'trailing_',
+      'c_d',
+      '_42',
+      'leading',
+      'slash',
+    ]);
+  });
+
+  it('collapses a run of separators like camelCase does', () => {
+    expect(Object.keys(typedRoutes(defineRoutes([{ path: 'a--b', children: [] }])))).toEqual(['aB']);
+  });
+
+  it('keeps a reserved key from shadowing the route object it is attached to', () => {
+    // Without avoidReserved, `routes.pattern` would be the string '/pattern'.
+    expect(routes.pattern_.pattern).toBe('/pattern');
+    expect(routes.path_.path()).toBe('/path');
+  });
+
+  it('drops empty segments from leading and trailing slashes', () => {
+    expect(routes.leading.pattern).toBe('/leading');
+    expect(routes.slash.pattern).toBe('/slash');
   });
 });

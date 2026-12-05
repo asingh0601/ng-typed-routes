@@ -191,6 +191,18 @@ export function extractOutlet(pattern: string): string | undefined {
   return m ? m[1] : undefined;
 }
 
+/**
+ * Percent-encodes a single URL segment the way Angular's `UrlSerializer` does.
+ *
+ * `encodeURIComponent` leaves `(` and `)` alone, but they delimit named-outlet
+ * groups in Angular's URL grammar: `router.parseUrl('/users/a(b')` throws, and
+ * `'/users/a)b'` silently parses as `/users/a`. Encoding them keeps a param
+ * value a value.
+ */
+function encodeSegmentValue(value: string): string {
+  return encodeURIComponent(value).replace(/\(/g, '%28').replace(/\)/g, '%29');
+}
+
 /** Replaces `:param` placeholders with encoded values. */
 export function buildPath(pattern: string, params?: Record<string, ParamValue> | null): string {
   const replaceToken = (token: string): string => {
@@ -199,7 +211,7 @@ export function buildPath(pattern: string, params?: Record<string, ParamValue> |
     if (value === undefined || value === null) {
       throw new Error(`[ng-typed-routes] Missing value for param ':${name}' of route '${pattern}'.`);
     }
-    return encodeURIComponent(String(value));
+    return encodeSegmentValue(String(value));
   };
   const out = pattern.split('/').map((segment) => {
     if (segment.startsWith(':')) {
