@@ -34,9 +34,6 @@
     "ng-typed-routes": "./dist/cli/bin.js"
   },
   "schematics": "./dist/schematics/collection.json",
-  "files": [
-    "dist"
-  ],
   "publishConfig": {
     "directory": "dist",
     "access": "public"
