@@ -3,8 +3,11 @@
   "version": "1.0.0",
   "description": "Type-safe routing for Angular. Generated from your existing app.routes.ts: typed links, typed params, typed navigation. A typo in a link is a compile error, not a 404.",
   "license": "MIT",
-  "author": "Abhishek Singh",
-  "homepage": "https://github.com/asingh0601/ng-typed-routes#readme",
+  "author": {
+    "name": "Abhishek Singh",
+    "url": "https://coderabhi.in"
+  },
+  "homepage": "https://coderabhi.in/ng-typed-routes.html",
   "repository": {
     "type": "git",
     "url": "https://github.com/asingh0601/ng-typed-routes.git"

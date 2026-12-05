@@ -2,7 +2,7 @@
 
 Type-safe routing for Angular, generated from the `app.routes.ts` you already have. A typo in a link, a missing `:id`, a query param with the wrong value: all compile errors, not runtime 404s.
 
-**[Live demo](https://asingh0601.github.io/ng-typed-routes/)** · [npm](https://www.npmjs.com/package/ng-typed-routes)
+**[Live demo](https://asingh0601.github.io/ng-typed-routes/)** · [npm](https://www.npmjs.com/package/ng-typed-routes) · [Docs](https://coderabhi.in/ng-typed-routes.html)
 
 ```html
 <!-- Angular today: a string, checked by nobody -->
@@ -282,8 +282,19 @@ If you like my work and feel like buying me a coffee, please feel free to do so:
 
 [Buy Me A Coffee](https://buymeacoffee.com/er.abhishek)
 
+## Author
+
+Built and maintained by **Abhishek Singh**, a backend and AI engineer.
+
+I also build **[AITranslate](https://aitranslate.in)** — it translates text, images and PDFs
+across 132 languages and re-renders the result in place, so the fonts, colours and layout of the
+original survive the translation. It has a REST API with credit metering if you need it inside your
+own product.
+
+- Website and projects — [coderabhi.in](https://coderabhi.in)
+- Writing on backend, distributed systems and AI — [coderabhi.in/articles](https://coderabhi.in/articles/)
+- [GitHub](https://github.com/asingh0601) · [npm](https://www.npmjs.com/~onlyabhishek) · [Twitter](https://twitter.com/only_abhishek)
+
 ## License
 
-MIT © Abhishek Singh
-
-[GitHub](https://github.com/asingh0601) · [Twitter](https://twitter.com/only_abhishek)
+MIT © [Abhishek Singh](https://coderabhi.in)
